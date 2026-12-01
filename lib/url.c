@@ -982,6 +982,13 @@ static cpool_match_result url_match_conn(struct connectdata *conn,
   struct url_conn_match *m = userdata;
   bool wait_pipe = FALSE;
 
+  /* A connection in use by a transfer of another multi handle can never be
+   * used. Check this before looking at anything else: with the connection
+   * pool of a share, that multi handle may run in another thread, which
+   * changes the connection without holding the lock of the pool. */
+  if(!url_match_multi(conn, m))
+    return CPOOL_MATCH_CONT;
+
   /* general connect config setting match? */
   if(!url_match_connect_config(conn, m))
     return CPOOL_MATCH_CONT;
